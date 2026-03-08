@@ -6,7 +6,7 @@ import cli.Prompt;
 import util.Logger;
 
 class NewCommand {
-	static final DEFAULT_TEMPLATE = "https://github.com/petalframework/petal-template";
+	static final DEFAULT_TEMPLATE = "https://github.com/petal-framework/petal-template";
 	static final NAME_PATTERN = ~/^[a-zA-Z][a-zA-Z0-9_-]*$/;
 
 	/** Runs the interactive new project flow, optionally skipping prompts if args are provided. */
