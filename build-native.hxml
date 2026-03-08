@@ -1,0 +1,4 @@
+-cp src
+-main Main
+-hl out/petal.c
+-D hlgen.makefile=make

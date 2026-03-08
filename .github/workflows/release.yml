@@ -1,0 +1,133 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build-linux:
+    name: build (linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: "4.3.4"
+
+      - name: install hashlink
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y libmbedtls-dev libuv1-dev libpng-dev libturbojpeg-dev libvorbis-dev libopenal-dev libsdl2-dev
+          git clone --depth 1 --branch 1.14 https://github.com/HaxeFoundation/hashlink.git /tmp/hashlink
+          cd /tmp/hashlink
+          make
+          sudo make install
+          sudo ldconfig
+
+      - name: generate c
+        run: |
+          mkdir -p out
+          haxe build-native.hxml
+
+      - name: compile
+        run: |
+          cd out
+          make
+          mv petal petal-linux-x86_64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petal-linux-x86_64
+          path: out/petal-linux-x86_64
+
+  build-windows:
+    name: build (windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: "4.3.4"
+
+      - name: install hashlink
+        run: |
+          $url = "https://github.com/HaxeFoundation/hashlink/releases/download/1.14/hashlink-1.14-win64.zip"
+          Invoke-WebRequest -Uri $url -OutFile hl.zip
+          Expand-Archive hl.zip -DestinationPath C:\hl
+          echo "C:\hl\hashlink-1.14-win64" | Out-File -Append -Encoding ascii $env:GITHUB_PATH
+          echo "HASHLINK_PATH=C:\hl\hashlink-1.14-win64" | Out-File -Append -Encoding ascii $env:GITHUB_ENV
+
+      - name: generate c
+        run: |
+          mkdir -p out
+          haxe build-native.hxml
+
+      - name: compile
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cd out
+          nmake -f Makefile
+          move petal.exe petal-windows-x86_64.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petal-windows-x86_64
+          path: out/petal-windows-x86_64.exe
+
+  build-macos:
+    name: build (macos)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: "4.3.4"
+
+      - name: install hashlink
+        run: |
+          brew install hashlink
+
+      - name: generate c
+        run: |
+          mkdir -p out
+          haxe build-native.hxml
+
+      - name: compile
+        run: |
+          cd out
+          make
+          mv petal petal-macos-arm64
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: petal-macos-arm64
+          path: out/petal-macos-arm64
+
+  release:
+    name: publish release
+    needs: [build-linux, build-windows, build-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: create release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            artifacts/petal-linux-x86_64
+            artifacts/petal-windows-x86_64.exe
+            artifacts/petal-macos-arm64
+          generate_release_notes: true
