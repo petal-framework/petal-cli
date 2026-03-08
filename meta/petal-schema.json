@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Name of the project"
+    },
+    "version": {
+      "type": "string",
+      "description": "Version of the project",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "petal": {
+      "type": "string",
+      "description": "Version of Petal used",
+      "pattern": "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+    },
+    "targets": {
+      "type": "array",
+      "description": "Which targets the project can build for",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "web",
+          "desktop-linux",
+          "desktop-linux-native",
+          "desktop-windows",
+          "desktop-windows-native",
+          "desktop-macos",
+          "desktop-macos-native",
+          "android",
+          "android-native",
+          "ios",
+          "ios-native"
+        ],
+        "type": "string"
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "description": "The dependencies this project imports",
+      "additionalProperties": {
+        "type": "string",
+        "description": "Semver range for the dependency",
+        "pattern": "^([\\^~]|>=?|<=?|=)?\\s*(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$"
+      }
+    }
+  },
+  "required": [
+    "name",
+    "version",
+    "petal",
+    "targets",
+    "dependencies"
+  ]
+}
