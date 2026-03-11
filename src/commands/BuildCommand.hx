@@ -108,9 +108,7 @@ class BuildCommand {
 			if (!sys.FileSystem.exists("dist")) sys.FileSystem.createDirectory("dist");
 			hxml += "-js dist/app.js\n";
 			
-			var css = allStyles.toString();
-			if (isRelease) css = minifyCss(css);
-			sys.io.File.saveContent("dist/app.css", css);
+			sys.io.File.saveContent("dist/app.css", allStyles.toString());
 
 			var html = "<!DOCTYPE html>\n<html>\n<head>\n";
 			html += "    <meta charset=\"UTF-8\">\n";
@@ -168,14 +166,6 @@ class BuildCommand {
 			offset = p.pos + replacement.length;
 		}
 		return result;
-	}
-
-	static function minifyCss(css: String): String {
-		var r = ~/\/\*[\s\S]*?\*\//g;
-		var result = r.replace(css, "");
-		result = ~/[ \t\r\n]+/g.replace(result, " ");
-		result = ~/ ?([\{\}\:\;\,]) ?/g.replace(result, "$1");
-		return StringTools.trim(result);
 	}
 
 	static function minifyProductionFiles() {
