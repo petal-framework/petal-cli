@@ -6,7 +6,13 @@ import commands.NewCommand;
 import commands.RunCommand;
 import util.Logger;
 
+/**
+  Petal CLI entry point.
+**/
 class Main {
+	/**
+	  Main execution loop. Parses arguments and delegates to the appropriate command handler.
+	**/
 	static function main() {
 		var args = Args.parse(Sys.args());
 		switch (args.command) {

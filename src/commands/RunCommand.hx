@@ -4,64 +4,98 @@ import cli.Args;
 import cli.Args.ParsedArgs;
 import project.FileEnumerator;
 import util.Logger;
+import util.HttpServer;
 
+/**
+  Handler for the `petal run` command.
+**/
 class RunCommand {
-	/** Runs the project in debug mode for the given target. */
+	/**
+	  Runs the project in debug mode for the given target, with watch support.
+
+	  @param args The parsed command line arguments.
+	**/
 	public static function run(args: ParsedArgs): Void {
 		var target = Args.getPositional(args, 0);
 
 		if (target == null) {
 			Logger.error("please specify a target: petal run <target>");
-			Logger.info("run `petal help` to see available targets.");
 			return;
 		}
-
-		if (!sys.FileSystem.exists("petal.json")) {
-			Logger.warn("no petal.json found -- are you in a petal project directory?");
-		}
-
-		var files = FileEnumerator.enumerate("src");
-		Logger.info('found ${files.pages.length} page(s), ${files.components.length} component(s), ${files.haxeFiles.length} haxe file(s)');
 
 		switch (target) {
 			case "web":
 				runWeb(args);
-			case "desktop-linux" | "desktop-windows" | "desktop-macos":
-				runDesktopWebview(target, args);
-			case "desktop-linux-native" | "desktop-windows-native" | "desktop-macos-native":
-				runDesktopNative(target, args);
-			case "android" | "ios":
-				runMobileWebview(target, args);
-			case "android-native" | "ios-native":
-				runMobileNative(target, args);
 			case _:
-				Logger.error('unknown target "$target"');
-				Logger.info("run `petal help` to see available targets.");
+				Logger.error('Target "$target" not yet supported for run command.');
 		}
 	}
 
-	static function runWeb(args: ParsedArgs): Void {
+	static function runWeb(args: ParsedArgs) {
 		Logger.info("starting web dev server...");
-		Logger.info("(web build pipeline not yet implemented)");
+
+		BuildCommand.run(args);
+
+		Logger.info("starting haxe compilation server...");
+		var haxeServer = new sys.io.Process("haxe", ["--wait", "6000"]);
+		
+		haxe.MainLoop.addThread(() -> {
+			watchFiles(args);
+		});
+
+		var server = new HttpServer("dist", 3000);
+		server.start();
 	}
 
-	static function runDesktopWebview(target: String, args: ParsedArgs): Void {
-		Logger.info('starting desktop webview debug session for $target...');
-		Logger.info("(desktop webview pipeline not yet implemented)");
-	}
+	static function watchFiles(args: ParsedArgs) {
+		var lastModified = new Map<String, Float>();
+		var initialRun = true;
+		
+		while (true) {
+			var files = FileEnumerator.enumerate("src");
+			var currentFiles = files.pages.concat(files.components);
+			var changed = false;
 
-	static function runDesktopNative(target: String, args: ParsedArgs): Void {
-		Logger.info('starting desktop native debug session for $target...');
-		Logger.info("(desktop native pipeline not yet implemented)");
-	}
+			for (file in currentFiles) {
+				var stat = sys.FileSystem.stat(file.path);
+				var mtime = stat.mtime.getTime();
+				
+				if (lastModified.exists(file.path)) {
+					if (mtime > lastModified.get(file.path)) {
+						Logger.info('file changed: ${file.path}');
+						changed = true;
+					}
+				} else {
+					if (!initialRun) {
+						Logger.info('new file: ${file.path}');
+						changed = true;
+					}
+				}
+				lastModified.set(file.path, mtime);
+			}
 
-	static function runMobileWebview(target: String, args: ParsedArgs): Void {
-		Logger.info('starting mobile webview debug session for $target...');
-		Logger.info("(mobile webview pipeline not yet implemented)");
-	}
+			var trackedPaths = [for (k in lastModified.keys()) k];
+			for (path in trackedPaths) {
+				var stillExists = false;
+				for (f in currentFiles) {
+					if (f.path == path) {
+						stillExists = true;
+						break;
+					}
+				}
+				if (!stillExists) {
+					Logger.info('file deleted: $path');
+					lastModified.remove(path);
+					changed = true;
+				}
+			}
 
-	static function runMobileNative(target: String, args: ParsedArgs): Void {
-		Logger.info('starting mobile native debug session for $target...');
-		Logger.info("(mobile native pipeline not yet implemented)");
+			if (changed) {
+				BuildCommand.run(args);
+			}
+
+			initialRun = false;
+			Sys.sleep(0.5);
+		}
 	}
 }
